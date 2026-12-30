@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.chutu/
+*.sqlite3*
+*.db
+*.csv
+*.xls*
+*.pdf
+*.dwg
+*.dxf
+*.bak
+*.zip
+.env*
+/skills-lock.json
+/.agents/
+/.claude/
+/.cursor/

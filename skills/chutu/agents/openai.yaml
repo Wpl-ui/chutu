@@ -1,0 +1,4 @@
+interface:
+  display_name: "出图 · chutu"
+  short_description: "核对线束图纸与物料清单，按自己的样本学习规则并辅助出图"
+  default_prompt: "请用 $chutu 根据我指定的图纸和项目规则核对接线、尺寸与物料。"
