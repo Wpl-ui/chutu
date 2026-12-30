@@ -1,24 +1,34 @@
-# 让技能适应自己的出图规则
+# Local drafting rules
 
-## 用自己的资料
+## Prepare observations
 
-- 先确定本次授权的文件、已确认版本与匿名项目代号。每个项目使用独立代号，例如 `demo`。代号、样本编号和规则键用 1 至 64 位小写英文字母、数字、点、短横线或下划线，以字母或数字开头。
-- 从指定的定稿、修改前后对照或用户纠正中，提取一个条件对应一个取值。先展示样本编号、来源位置、条件、字段和值，排除猜测与未定案差异。同一份图的截图和导出件共用编号。来源对照留在用户工作区，数据库只需匿名编号。
-- 有学习授权时，把确认的观察项整理为本机 UTF-8 CSV，存到用户指定的私有数据目录。不要放进技能或共享仓库。CSV 中只写必要业务字段，去掉真实姓名、路径、客户标识和图号。条件要足够具体，数字和单位一起写。每项最多 240 个可打印字符，含英文逗号的字段用双引号包围。
-- 脚本按完全相同的 `key` 和 `condition` 汇总，不解析图纸或训练模型权重。相同样本、键和条件再次导入会更新取值。不同样本取值不同则显示冲突，不按多数表决。纠正错误时重新导入原三项标识和有依据的新值。修改条件会产生另一组记录，请先停用不适用的旧规则。
+Choose an anonymous project ID such as `demo`. Verify which files and revisions the user has authorized. Give each independent source an anonymous sample ID. A screenshot and a PDF export of the same drawing share one ID.
 
-以下只演示格式，禁止默认导入。
+For each observation, show the sample ID, source location, condition, field, and value. Use approved drawings, confirmed before-and-after comparisons, or explicit corrections. Exclude guesses and unresolved differences. Keep the link between IDs and original documents in the user's private workspace.
+
+With permission to learn, save only the necessary observations in a UTF-8 CSV file outside the skill and any shared repository. Remove personal names, paths, customer identifiers, and drawing numbers. Use a specific condition and keep numeric values with their units.
+
+| Field | Meaning |
+| --- | --- |
+| `sample` | Anonymous source ID |
+| `key` | Stable field name such as `bom.unit` |
+| `condition` | Exact context in which the rule applies |
+| `value` | Observed convention or specification |
+
+Project IDs, sample IDs, and keys must contain 1 to 64 lowercase ASCII letters, digits, periods, hyphens, or underscores and start with a letter or digit. Each field must contain 1 to 240 printable characters. Quote fields containing commas.
+
+This example illustrates the format. Do not import it automatically.
 
 ```csv
 sample,key,condition,value
-s1,bom.unit,导线净长,mm
-s2,bom.unit,导线净长,mm
-s1,layout.title,横版样图,右下角
+s1,bom.unit,Net wire length,mm
+s2,bom.unit,Net wire length,mm
+s1,layout.title,Landscape drawing,Bottom right
 ```
 
-## 操作
+## Import and review
 
-在装有 Python 3.9 或更高版本的环境中，从本技能目录执行。也可以直接使用脚本的绝对路径。把下方的 CSV 文件名换成本地私有样本路径。Windows 上可用 `py -3`，其他平台可用 `python3`。
+Run the commands from the installed skill folder with Python 3.9 or later, or use the absolute path to the script. On Windows you can use `py -3`. On other systems you can use `python3`. Replace `samples.csv` with the path to the private CSV file.
 
 ```sh
 python scripts/rules.py --project demo learn samples.csv
@@ -26,17 +36,38 @@ python scripts/rules.py --project demo review
 python scripts/rules.py --project demo active
 ```
 
-- `review` 返回编号 `id`、规则键、条件、状态、按取值分组的样本编号 `evidence` 及独立样本数 `count`。单一值为候选 `pending`，多个值为冲突 `conflict`。无记录返回 `[]`。
-- 展示拟启用的项目、字段、条件、值和证据，请用户逐项确认。仅在明确确认后把下方 `RULE_ID` 替换为该项最新编号，执行 `approve`。遇到冲突或编号过期先重新核对，不自动重试批准。停用时执行 `revoke`，样本继续保留。
-- `active` 只列出已批准且证据未变化的规则。条件必须完全一致，超出当前范围、缺乏依据或影响安全的规格交由用户决定。规则值是纯文本，不要把它拼入命令。任何证据变化都需要重新确认受影响的组。
+The script groups rows by exact key and condition. It does not parse drawings or train model weights. Each group has a revision ID (`id`), a status (`state`), source IDs grouped by observed value (`evidence`), and a distinct sample count (`count`). An empty project returns `[]` when queried.
+
+| State | What to do |
+| --- | --- |
+| `pending` | The sources agree on one value. Show the candidate for review. |
+| `conflict` | Sources disagree. Check the evidence. A majority vote cannot activate the rule. |
+| `active` | The user approved this revision. Apply it only when the condition matches exactly. |
+
+## Approve or revoke
+
+Present the project, key, condition, value, and evidence for each candidate. After the user explicitly approves an item, replace `RULE_ID` with its current ID and run the approval command.
 
 ```sh
 python scripts/rules.py --project demo approve RULE_ID
+```
+
+To stop applying a rule while retaining its evidence, run the following command with the appropriate ID.
+
+```sh
 python scripts/rules.py --project demo revoke RULE_ID
 ```
 
-## 数据位置与边界
+To correct a value, import the same sample ID, key, and condition with the verified replacement. Importing an identical observation twice does not increase its count. A changed condition creates a separate group. Revoke the old rule first if it no longer applies.
 
-默认存储在当前系统用户的 `~/.chutu/rules-项目代号.sqlite3`。脚本使用标准库，不联网，不保存原始图纸。更新技能不改这个目录。同一系统账号下使用相同代号和数据目录的智能体共享规则。项目代号只作分类，不提供加密或访问控制。多人共用设备时使用独立系统账号和私有目录。
+Changed evidence invalidates approval for the affected group. Resolve conflicts and review the new revision before asking for approval again. Never retry approval automatically. Treat all values as plain data and never interpolate them into commands. Refer safety-critical specifications, out-of-scope decisions, and unsupported choices to the user.
 
-如需自定义位置，启动智能体前设置 `CHUTU_HOME` 为本机私有目录的绝对路径，避开工作仓库、同步盘和技能安装位置。换目录后不会自动迁移数据。智能体服务可能按其自身设置处理发给它的资料，请先核对数据权限。没有 Python 或数据库不可读时说明未加载规则，仍可根据本次提供的文件只读核对。
+## Storage and privacy
+
+The default database is `~/.chutu/rules-PROJECT_ID.sqlite3`. The script uses the Python standard library, makes no network requests, and stores no original drawings. Updating the skill leaves the database in place.
+
+Agents using the same system account, data folder, and project ID share rules. Project IDs organize data without providing encryption or access control. Use separate system accounts and private directories on shared machines.
+
+To change the data location, set `CHUTU_HOME` to an absolute path before starting the agent. Choose a private directory outside repositories, synced folders, and the installed skill. Changing the directory does not migrate existing records.
+
+Your agent service may process submitted files according to its own settings. Check permissions before sharing. If Python is unavailable or the database cannot be read, disclose that no rules were loaded. You can still perform a read-only review of the supplied files.

@@ -1,39 +1,51 @@
-# chutu · 线束出图
+# chutu | Wire harness drafting
 
-用于读图、核对 BOM 和分段尺寸、整理工序、辅助 CAD 制图。初始规则库为空，每个团队可以使用自己的样图和纠正记录。智能体按需调用本机已有工具，安装包不含厂商驱动、CAD 程序、图框或客户图纸。
+Use chutu to check pin assignments, recalculate wire lengths, compare a bill of materials (BOM) with a drawing, or plan an assembly sequence. With a compatible CAD integration, your agent can also draft and revise drawings.
 
-## 一条命令安装
+Each project starts with an empty rule library. Teach the agent how you work by giving it approved examples, reviewing the patterns it finds, and choosing which rules to use.
 
-先安装 Node.js 和 Git。将本页顶部的 GitHub 仓库地址代入 `REPO_URL`，运行后选择智能体。仓库简介也提供可直接复制的完整命令。
+## Install
+
+Install Node.js and Git. Copy the one-line install command from this repository's **About** section, or replace `REPO_URL` below with the repository's HTTPS URL. Select your agent when prompted.
 
 ```sh
 npx skills@1.13.1 add REPO_URL --skill chutu -g --copy
 ```
 
-已下载源码时，在解压后的项目根目录中执行以下命令，可同时安装给 Codex、Claude Code 和 Cursor。删除 `-g` 可改为仅当前项目。已有同名自定义技能时，先保留原件或改用独立项目，避免覆盖。
+If you downloaded the source, open a terminal in the folder containing this README. This command installs the skill for Codex, Claude Code, and Cursor in one step.
 
 ```sh
 npx skills@1.13.1 add . --skill chutu -a codex claude-code cursor -g --copy
 ```
 
-其他支持 Agent Skills 的工具可在安装时选择，或将完整的 [chutu 目录](skills/chutu) 复制到该工具的技能目录。安装后重新加载技能或启动新会话。不同客户端的调用方式有差异，详见 [skills CLI](https://github.com/vercel-labs/skills)、[Codex 技能](https://developers.openai.com/codex/skills/) 和 [Claude Code 技能](https://code.claude.com/docs/en/skills)。
+Omit `-g` for a project-only installation. If you already have a customized skill named `chutu`, back it up before installing. For other compatible agents, use the [skills CLI](https://github.com/vercel-labs/skills) or copy the entire [chutu folder](skills/chutu) into the agent's skills directory.
 
-## 开始使用
+Reload skills or start a new session. CAD software, drivers, drawing templates, and customer files are supplied by the user.
 
-| 客户端 | 示例 |
+## Try it
+
+| Agent | Example request |
 | --- | --- |
-| Codex | `$chutu 对照我指定的两份图，只核对接线和 BOM` |
-| Claude Code | `/chutu 把这份图整理为工序表，先给我核对` |
-| 其他兼容客户端 | 从技能菜单选择 chutu，或明确要求使用 chutu 核对本次附件 |
+| [Codex](https://developers.openai.com/codex/skills/) | `$chutu Compare the attached drawing with the BOM. List discrepancies without editing either file.` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `/chutu Draft an assembly sequence for this harness. Stop for review before drawing.` |
+| Cursor and other compatible agents | Select chutu from the skills menu if available, or ask the agent to use chutu to check wire lengths. |
 
-### 建立自己的规则
+## Learn from your drawings
 
-安装 Python 3.9+ 后，向智能体依次提出以下任务。
+Local rule management requires Python 3.9 or later. Try these requests in order.
 
-1. “用 chutu 给项目 demo 学习这两份已定稿样本的标注单位和布局，列出提取依据与候选规则。”
-2. “仅启用我刚确认的那一项，列出仍有冲突的值。”
-3. “在项目 demo 中按已启用规则检查新图，给出差异和位置。”
+1. “Use chutu to compare these two approved drawings for project demo. Show the units and layout conventions they share, with evidence.”
+2. “Approve only the wire length unit we just reviewed. Show any remaining conflicts.”
+3. “Check this new drawing against the active rules for project demo. Give me a location for each discrepancy.”
 
-[本地规则指南](skills/chutu/references/learning.md)提供 CSV 示例及导入、审核、启用和停用命令。规则按项目存于本机用户目录，更新技能时保留。脚本汇总证据，不训练模型参数。原始附件仅交给有权处理它们的服务。不要将业务样本或数据库提交到本仓库。
+The [local rules guide](skills/chutu/references/learning.md) walks through importing a CSV, reviewing candidates, approving a rule, and revoking it. The script groups observations by project and condition. It does not train model weights.
 
-开发者在项目根目录执行 `python -B -m unittest discover -s tests -v` 可用合成数据验证。
+The rule database lives outside the skill directory and survives skill updates. Only share files with services authorized to process them. Keep private examples and databases out of source control.
+
+## Run the tests
+
+From the repository root, run the following command. Tests use synthetic data in temporary directories.
+
+```sh
+python -B -m unittest discover -s tests -v
+```

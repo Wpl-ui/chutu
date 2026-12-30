@@ -1,4 +1,4 @@
-"""隔离执行真实的本地规则命令，全部样本为合成数据。"""
+"""Run the local rule commands in isolation with synthetic data."""
 
 import json
 import os
@@ -10,7 +10,7 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/chutu/scripts/rules.py"
 HEADER = "sample,key,condition,value\n"
-ROW = "s1,bom.unit,导线净长,mm\n"
+ROW = "s1,bom.unit,Net wire length,mm\n"
 
 
 class RulesTest(unittest.TestCase):
@@ -49,36 +49,36 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(self.call("review"), [rule])
 
     def test_reimport_and_conflict(self):
-        more = "s2,bom.unit,导线净长,mm\n"
+        more = "s2,bom.unit,Net wire length,mm\n"
         rule, = self.learn(ROW + ROW + more)
         self.assertEqual(rule["count"], 2)
         self.assertEqual(rule["evidence"], {"mm": ["s1", "s2"]})
         approved = self.call("approve", rule["id"])
         self.assertEqual(self.learn(ROW), approved)
-        conflict, = self.learn("s2,bom.unit,导线净长,m\n")
+        conflict, = self.learn("s2,bom.unit,Net wire length,m\n")
         self.assertEqual(conflict["state"], "conflict")
         self.assertEqual(self.call("active"), [])
-        self.assertIn("冲突", self.call("approve", conflict["id"], error=True))
-        self.assertIn("变化", self.call("approve", rule["id"], error=True))
+        self.assertIn("conflicting evidence", self.call("approve", conflict["id"], error=True))
+        self.assertIn("evidence has changed", self.call("approve", rule["id"], error=True))
         self.assertEqual(self.learn(more), [rule])
         self.assertEqual(self.call("active"), [])
 
     def test_atomic_validation_and_scope(self):
         self.call("review", project="../demo", error=True)
         self.call("review", home=SCRIPT.parent, error=True)
-        self.learn(ROW + "s1,bom.unit,导线净长,m\n", error=True)
+        self.learn(ROW + "s1,bom.unit,Net wire length,m\n", error=True)
         self.assertFalse(self.db.exists())
         before = self.learn(ROW)
-        self.learn("s2,bom.unit,导线净长,m\nbad,row\n", error=True)
+        self.learn("s2,bom.unit,Net wire length,m\nbad,row\n", error=True)
         self.assertEqual(self.call("review"), before)
 
     def test_conditions_and_literal_input(self):
         first, = self.learn(ROW)
         active = self.call("approve", first["id"])
-        self.learn('s2,bom.unit,卷料,"原文,只作数据"\n')
+        self.learn('s2,bom.unit,Reel stock,"Literal text,data only"\n')
         self.assertEqual(len(self.call("review")), 2)
         self.assertEqual(self.call("active"), active)
-        self.learn("s3,bom.unit,导线净长,mm\n")
+        self.learn("s3,bom.unit,Net wire length,mm\n")
         self.assertEqual(self.call("active"), [])
 
 

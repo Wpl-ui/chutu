@@ -1,4 +1,4 @@
-"""从本机样本汇总候选出图规则。所有输入按纯数据处理。"""
+"""Collect candidate drafting rules from local samples. Treat all input as data."""
 
 import argparse
 import csv
@@ -19,11 +19,11 @@ SKILL = Path(__file__).resolve().parents[1]
 
 def database(project):
     if not TOKEN.fullmatch(project):
-        raise ValueError("项目代号须为 1 到 64 位小写字母、数字、点、短横线或下划线，以字母或数字开头")
+        raise ValueError("Use 1 to 64 lowercase ASCII letters, digits, dots, hyphens or underscores for the project ID. Start with a letter or digit.")
     root = Path(os.environ.get("CHUTU_HOME") or Path.home() / ".chutu").expanduser().resolve()
     path = root / ("rules-" + project + ".sqlite3")
     if root == SKILL or SKILL in root.parents or path.is_symlink():
-        raise ValueError("请使用技能目录外的独立本地数据目录，勿使用数据库符号链接")
+        raise ValueError("Store rules outside the skill directory and avoid symbolic links to database files.")
     return path
 
 
@@ -32,21 +32,21 @@ def samples(source):
     with source.open("r", encoding="utf-8-sig", newline="") as stream:
         reader = csv.reader(stream, strict=True)
         if next(reader, None) != HEADER:
-            raise ValueError("CSV 表头应为 sample,key,condition,value")
+            raise ValueError("Expected CSV header 'sample,key,condition,value'.")
         for row in reader:
             if not row:
                 continue
             if len(row) != 4 or any(not x.strip() or len(x) > 240 or not x.isprintable() for x in row):
-                raise ValueError(f"第 {reader.line_num} 行需四个非空可打印字段，每项最多 240 字符")
+                raise ValueError(f"Line {reader.line_num} requires four nonempty printable fields of up to 240 characters each.")
             sample, key, condition, value = (x.strip() for x in row)
             if not TOKEN.fullmatch(sample) or not TOKEN.fullmatch(key):
-                raise ValueError(f"第 {reader.line_num} 行的样本代号或规则键不合法")
+                raise ValueError(f"Invalid sample ID or rule key on line {reader.line_num}.")
             identity = (sample, key, condition)
             if identity in rows and rows[identity] != value:
-                raise ValueError(f"第 {reader.line_num} 行与同批次相同样本冲突")
+                raise ValueError(f"Line {reader.line_num} conflicts with another entry for the same sample in this batch.")
             rows[identity] = value
     if not rows:
-        raise ValueError("无样本，未写入")
+        raise ValueError("No samples found. No changes made.")
     return [(*identity, value) for identity, value in rows.items()]
 
 
@@ -75,7 +75,7 @@ def run(args):
     if not path.is_file() and not incoming:
         if readonly:
             return []
-        raise ValueError("该项目无可操作规则")
+        raise ValueError("This project has no rules to manage.")
     if incoming:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     target = path.as_uri() + ("?mode=ro" if readonly else "?mode=rwc" if incoming else "?mode=rw")
@@ -89,7 +89,7 @@ def run(args):
             db.executemany("INSERT OR REPLACE INTO evidence VALUES (?,?,?,?)", incoming)
         rules = collect(db)
         if incoming:
-            # 新增或改正证据后，旧批准失效。撤销冲突也不恢复历史批准。
+            # Changed evidence invalidates approval, even after a conflict is resolved.
             keep = {r["id"] for r in rules if r["state"] == "active"}
             stale = [row for row in db.execute("SELECT revision FROM approvals") if row[0] not in keep]
             db.executemany("DELETE FROM approvals WHERE revision=?", stale)
@@ -98,10 +98,10 @@ def run(args):
         if action in ("approve", "revoke"):
             rule = next((r for r in rules if r["id"] == args.revision), None)
             if not rule:
-                raise ValueError("规则编号无效或证据已变化，请重新 review")
+                raise ValueError("The rule ID is invalid or the evidence has changed. Run review again.")
             if action == "approve":
                 if rule["state"] == "conflict":
-                    raise ValueError("证据冲突，无法启用")
+                    raise ValueError("Cannot approve a rule with conflicting evidence.")
                 db.execute("INSERT OR IGNORE INTO approvals VALUES (?)", (args.revision,))
                 rule["state"] = "active"
             else:
@@ -113,19 +113,19 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project", required=True, help="使用匿名项目代号")
+    parser.add_argument("--project", required=True, help="Use an anonymous project ID")
     sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("learn", help="导入或更正本地样本").add_argument("csv", type=Path)
-    sub.add_parser("review", help="列出全部候选、冲突和生效规则")
-    sub.add_parser("active", help="只列生效规则")
-    sub.add_parser("approve", help="确认一条候选规则").add_argument("revision")
-    sub.add_parser("revoke", help="停用一条规则并保留样本").add_argument("revision")
+    sub.add_parser("learn", help="Import or correct local samples").add_argument("csv", type=Path)
+    sub.add_parser("review", help="List pending, conflicting, and active rules")
+    sub.add_parser("active", help="List active rules only")
+    sub.add_parser("approve", help="Approve one candidate rule").add_argument("revision")
+    sub.add_parser("revoke", help="Deactivate a rule and retain its evidence").add_argument("revision")
     args = parser.parse_args()
     try:
         report = run(args)
     except (ValueError, csv.Error, OSError, sqlite3.Error) as error:
         parser.error(str(error) if isinstance(error, ValueError) and not isinstance(error, UnicodeError)
-                     else "无法处理本地数据，请检查 UTF-8、CSV 格式、文件权限或数据库状态")
+                     else "Cannot process local data. Check UTF-8 encoding, CSV format, file permissions, and database status.")
     sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
