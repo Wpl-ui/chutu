@@ -1,16 +1,16 @@
+```sh
+npx skills@1.13.1 add Wpl-ui/chutu --skill chutu -g --copy
+```
+
+Requires Node.js and Git. Run the command in your terminal and select your agent when prompted.
+
 # chutu | Wire harness drafting
 
 Use chutu to check pin assignments, recalculate wire lengths, compare a bill of materials (BOM) with a drawing, or plan an assembly sequence. With a compatible CAD integration, your agent can also draft and revise drawings.
 
 Each project starts with an empty rule library. Teach the agent how you work by giving it approved examples, reviewing the patterns it finds, and choosing which rules to use.
 
-## Install
-
-Install Node.js and Git. Copy the one-line install command from this repository's **About** section, or replace `REPO_URL` below with the repository's HTTPS URL. Select your agent when prompted.
-
-```sh
-npx skills@1.13.1 add REPO_URL --skill chutu -g --copy
-```
+## Other installation options
 
 If you downloaded the source, open a terminal in the folder containing this README. This command installs the skill for Codex, Claude Code, and Cursor in one step.
 
