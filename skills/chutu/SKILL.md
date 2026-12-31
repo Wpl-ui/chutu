@@ -21,9 +21,9 @@ Use these steps when the `chutu_cad` MCP tools are available. If they are missin
 2. Before `cad_new`, `cad_open_copy` or `cad_plot_pdf`, ask the user to save every open drawing. These calls can crash some GstarCAD installations.
 3. Work only in a drawing from `cad_new` or a copy from `cad_open_copy`. Source files must be in `input` under the `folder` reported by `cad_status`. Never ask to edit an original.
 4. Draw with `cad_harness`, `cad_table` and `cad_draw` in model-space millimeters. `cad_harness` gives a centerline schematic, not connector geometry.
-5. Read the result back with `cad_entities`, following `next_offset`, and compare every `measurement` with the source. Never use a dimension override to hide a mismatch.
+5. Read the result back with `cad_entities`, following `next_offset`, and compare every `measurement` with the source. If a value differs, stop before saving and report both values. Do not redraw it, override it or replace it with text.
 6. Save with `cad_save_as`, then plot with `cad_plot_pdf`. An invalid paper name returns the available names. Inspect the PDF before reporting the layout as checked.
-7. After any tool error, call `cad_status` and inspect the drawing. A batch may be partly drawn, so never repeat it blindly. If CAD has exited, stop and tell the user.
+7. After any tool error, call `cad_status` and inspect the drawing. A batch may be partly drawn, so never repeat it blindly. If CAD has exited, stop and tell the user. Do not restart it.
 8. Use `cad_close` only when the user asks. Report the output folder and filenames.
 
 With these tools, prefer `rules_review`, `rules_learn` and `rules_decide` to the script. They use the same database. Call `rules_decide` only after the user approves that exact rule.

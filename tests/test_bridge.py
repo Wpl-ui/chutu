@@ -1,5 +1,6 @@
 """Check geometry, file boundaries and pointer coordinates without connecting to CAD."""
 
+import contextlib
 import os
 from pathlib import Path
 import subprocess
@@ -11,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pydantic import TypeAdapter, ValidationError
-from bridge import driver, geometry as g
+from bridge import driver, geometry as g, service
 from bridge.overlay import View
 
 batch = TypeAdapter(g.Batch)
@@ -127,6 +128,26 @@ class StartTest(unittest.TestCase):
                 with self.assertRaisesRegex(driver.Stop, "not found"):
                     driver.start_application("Any")
                 launch.assert_not_called()
+
+
+class RestartTest(unittest.TestCase):
+    def test_cad_is_not_restarted_after_it_was_lost(self):
+        launches = []
+
+        def connect(launch=False):
+            launches.append(launch)
+            if online or launch:
+                return "app"
+            raise driver.Stop("offline")
+        with (mock.patch.object(driver, "connect", connect), mock.patch.object(service, "seen", False),
+              mock.patch.object(driver, "exclusive", contextlib.nullcontext)):
+            online = False
+            self.assertEqual(service.cad(lambda app: app, launch=True), "app")
+            with self.assertRaisesRegex(ValueError, "Only the user should start it again"):
+                service.cad(lambda app: app, launch=True)
+            self.assertEqual(launches, [True, False])
+            online = True
+            self.assertEqual(service.cad(lambda app: app), "app")
 
 
 class UnsavedWorkTest(unittest.TestCase):
