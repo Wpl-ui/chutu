@@ -113,15 +113,20 @@ class FileTest(unittest.TestCase):
 
 
 class StartTest(unittest.TestCase):
-    def test_slow_start_is_explained(self):
-        clsid = "{00000000-0000-0000-0000-000000000001}"
-        offline = driver.pywintypes.com_error(-2147221021, "", None, None)
-        slow = driver.pywintypes.com_error(driver.SERVER_EXEC_FAILURE, "", None, None)
-        with (mock.patch.object(driver, "progids", return_value=[clsid]),
-              mock.patch.object(driver.pythoncom, "GetActiveObject", side_effect=offline),
-              mock.patch.object(driver.pythoncom, "CoCreateInstance", side_effect=slow),
-              self.assertRaisesRegex(driver.Stop, "Wait until its window is ready")):
-            driver.connect(launch=True)
+    def test_slow_start_is_explained_and_not_repeated(self):
+        with (mock.patch.object(driver, "connect", side_effect=driver.Stop("offline")) as attempt,
+              self.assertRaisesRegex(driver.Stop, "Do not start it again")):
+            driver.wait_for_application(seconds=1.5)
+        self.assertTrue(attempt.called)
+
+    def test_unusable_registration_starts_nothing(self):
+        for command in ("", "gcad.exe /Automation", "C:\\missing folder\\gcad.exe /Automation"):
+            with (self.subTest(command), mock.patch.object(driver, "winreg") as registry,
+                  mock.patch.object(driver.subprocess, "Popen") as launch):
+                registry.QueryValue.return_value = command
+                with self.assertRaisesRegex(driver.Stop, "not found"):
+                    driver.start_application("Any")
+                launch.assert_not_called()
 
 
 class UnsavedWorkTest(unittest.TestCase):

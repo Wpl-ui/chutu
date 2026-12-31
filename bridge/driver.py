@@ -3,9 +3,12 @@
 import math
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
+import subprocess
 import tempfile
+import time
 import winreg
 from contextlib import contextmanager
 
@@ -18,7 +21,6 @@ import win32event
 from . import geometry as g
 
 PDF_DRIVER = "DWG To PDF.pc3"
-SERVER_EXEC_FAILURE = -2146959355
 
 
 class Stop(RuntimeError):
@@ -48,17 +50,35 @@ def connect(launch=False):
         return dynamic.Dispatch(obj.QueryInterface(pythoncom.IID_IDispatch))
     if not launch:
         raise Stop("Start GstarCAD in the same Windows session and privilege level, then call cad_status.")
-    try:
-        obj = pythoncom.CoCreateInstance(pywintypes.IID(installed[0]), None,
-                                         pythoncom.CLSCTX_LOCAL_SERVER, pythoncom.IID_IDispatch)
-    except pywintypes.com_error as exc:
-        if exc.hresult != SERVER_EXEC_FAILURE:
-            raise
-        raise Stop("GstarCAD is taking longer than Windows allows to start. Wait until its window is ready, "
-                   "then call cad_status. Do not start it again.") from None
-    app = dynamic.Dispatch(obj)
-    app.Visible = True
-    return app
+    start_application(installed[0])
+    return wait_for_application()
+
+
+def start_application(progid):
+    """Start CAD from the desktop shell, not as a child that could be killed when the agent closes."""
+    with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, progid + "\\CLSID") as entry:
+        clsid = winreg.QueryValue(entry, None)
+    command = winreg.QueryValue(winreg.HKEY_CLASSES_ROOT, f"CLSID\\{clsid}\\LocalServer32")
+    program = re.match(r'"?([A-Za-z]:\\[^"]*?\.exe)', command, re.IGNORECASE)
+    if not program or not Path(program[1]).is_file():
+        raise Stop("The registered GstarCAD program was not found. Ask the user to start GstarCAD.")
+    explorer = Path(os.environ["SystemRoot"]) / "explorer.exe"
+    subprocess.Popen([explorer, program[1]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL)
+
+
+def wait_for_application(seconds=40):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        try:
+            app = connect()
+            if app.GetAcadState().IsQuiescent:
+                return app
+        except (Stop, AttributeError, pywintypes.com_error):
+            continue  # Not registered or still loading.
+    raise Stop("GstarCAD is still starting or shows a dialog. Ask the user to check its window, then call "
+               "cad_status. Do not start it again.")
 
 
 @contextmanager
