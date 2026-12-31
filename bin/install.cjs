@@ -102,7 +102,11 @@ function main() {
         throw e;
       }
     }
-    run(python,['-I','-B','-u',join(root,'installer.py'),...args],env);
+    const setup = spawnSync(python,['-I','-B','-u',join(root,'installer.py'),...args],
+      {shell:false,windowsHide:true,cwd:root,env,stdio:'inherit'});
+    if (setup.error) throw setup.error;
+    // The installer already explained any failure. Keep its exit code, including 3 for CAD offline.
+    process.exitCode = setup.status ?? 1;
   } finally {
     fs.closeSync(fd);
     fs.unlinkSync(lock);
