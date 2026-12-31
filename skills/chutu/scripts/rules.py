@@ -29,7 +29,7 @@ def database(project):
 
 def samples(source):
     rows = {}
-    with source.open("r", encoding="utf-8-sig", newline="") as stream:
+    with (source.open("r", encoding="utf-8-sig", newline="") if isinstance(source, Path) else source) as stream:
         reader = csv.reader(stream, strict=True)
         if next(reader, None) != HEADER:
             raise ValueError("Expected CSV header 'sample,key,condition,value'.")

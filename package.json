@@ -1,0 +1,14 @@
+{
+  "name": "chutu-gstarcad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Install a local wire harness skill and GstarCAD MCP bridge on Windows",
+  "bin": { "chutu-install": "bin/install.cjs" },
+  "engines": { "node": ">=20" },
+  "files": [
+    "bin/install.cjs", "installer.py", "requirements.lock",
+    "bridge/*.py", "skills/chutu/SKILL.md", "skills/chutu/agents/openai.yaml",
+    "skills/chutu/references/*.md", "skills/chutu/scripts/*.py"
+  ],
+  "scripts": { "test": "python -B -m unittest discover -s tests -v" }
+}

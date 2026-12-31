@@ -1,0 +1,4 @@
+mcp==1.30.0
+pywin32==312
+pydantic==2.14.4
+tomlkit==0.15.3

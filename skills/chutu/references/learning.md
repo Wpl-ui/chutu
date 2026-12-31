@@ -28,6 +28,8 @@ s1,layout.title,Landscape drawing,Bottom right
 
 ## Import and review
 
+If the `chutu_cad` MCP tools are installed, use `rules_learn`, `rules_review` and `rules_decide` instead of the commands below. They share the same database and states, and need no separate Python installation.
+
 Run the commands from the installed skill folder with Python 3.9 or later, or use the absolute path to the script. On Windows you can use `py -3`. On other systems you can use `python3`. Replace `samples.csv` with the path to the private CSV file.
 
 ```sh
@@ -68,6 +70,6 @@ The default database is `~/.chutu/rules-PROJECT_ID.sqlite3`. The script uses the
 
 Agents using the same system account, data folder, and project ID share rules. Project IDs organize data without providing encryption or access control. Use separate system accounts and private directories on shared machines.
 
-To change the data location, set `CHUTU_HOME` to an absolute path before starting the agent. Choose a private directory outside repositories, synced folders, and the installed skill. Changing the directory does not migrate existing records.
+To change the data location, set `CHUTU_HOME` to an absolute path before starting the agent. Choose a private directory outside repositories, synced folders, and the installed skill. Changing the directory does not migrate existing records. If you installed the CAD connection, run its installer again with `CHUTU_HOME` set so that the MCP server uses the same folder.
 
 Your agent service may process submitted files according to its own settings. Check permissions before sharing. If Python is unavailable or the database cannot be read, disclose that no rules were loaded. You can still perform a read-only review of the supplied files.

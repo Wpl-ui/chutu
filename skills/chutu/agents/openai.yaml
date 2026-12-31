@@ -1,4 +1,4 @@
 interface:
   display_name: "Chutu | Wire Harness Drafting"
-  short_description: "Check harness drawings, BOMs, and local drafting rules"
-  default_prompt: "Use $chutu to check the pinout, wire lengths, and materials against my drawing and approved project rules."
+  short_description: "Draw harnesses in GstarCAD and check BOMs and rules"
+  default_prompt: "Use $chutu to check the CAD status, then draft a dimensioned wire harness from my data."
