@@ -1,5 +1,5 @@
 ```powershell
-npx.cmd --yes --allow-remote=root https://codeload.github.com/Wpl-ui/chutu/tar.gz/ed263b9378c4151e5e0e57dadc524abe155075e5 --all
+npx.cmd --yes --allow-remote=root https://codeload.github.com/Wpl-ui/chutu/tar.gz/60fccd013ef6d45996dc50eedf782822682b9a85 --all
 ```
 
 Copy the line above into PowerShell or Command Prompt. It connects Codex, Claude Code and Cursor to the GstarCAD already installed and licensed on your PC.
@@ -75,7 +75,7 @@ Add `--check` to the install command to verify the files and the CAD connection.
 To update, run the current command from this page. To disconnect, use the same command with `--uninstall` in place of `--all`:
 
 ```powershell
-npx.cmd --yes --allow-remote=root https://codeload.github.com/Wpl-ui/chutu/tar.gz/ed263b9378c4151e5e0e57dadc524abe155075e5 --uninstall
+npx.cmd --yes --allow-remote=root https://codeload.github.com/Wpl-ui/chutu/tar.gz/60fccd013ef6d45996dc50eedf782822682b9a85 --uninstall
 ```
 
 Uninstalling keeps your drawings, rules and the runtime in `%LOCALAPPDATA%\Chutu`.
@@ -95,4 +95,14 @@ Tests use synthetic data in temporary folders and do not connect to CAD. They ne
 ```sh
 python -m pip install --require-hashes -r requirements.lock
 python -B -m unittest discover -s tests -v
+```
+
+## Evaluate the agent
+
+The evaluation checks how an agent behaves with chutu: whether it verifies dimensions, stops after a CAD crash, ignores instructions hidden in a drawing and leaves rule approval to you. It uses the real tool definitions with a simulated drawing, so it never contacts GstarCAD.
+
+It requires Claude Code, signed in, and **uses your model quota**. Run it after changing the skill or the tool descriptions.
+
+```sh
+python -B evals/run.py --repeat 3
 ```
