@@ -1,51 +1,96 @@
+```powershell
+npx.cmd --yes https://codeload.github.com/Wpl-ui/chutu/tar.gz/48e26f2471ce1cf055dab0326c06dddce4876c36 --all
+```
+
+Copy the line above into PowerShell or Command Prompt. It connects Codex, Claude Code and Cursor to the GstarCAD already installed and licensed on your PC.
+
+# chutu | Let your AI agent draft in GstarCAD
+
+Chutu installs two things for your Windows user account:
+
+- **A local MCP server** with 17 tools. Your agent can create a drawing, draw wire harnesses and tables, edit text, read dimensions back, save a DWG and plot a PDF.
+- **The chutu skill**, which tells the agent how to check pinouts, wire lengths and bills of materials (BOMs), and how to use drafting rules that you approve.
+
+The rule library starts empty. You build it from your own drawings and data.
+
+## Before you install
+
+| Requirement | Notes |
+| --- | --- |
+| Windows x64 | Run the agent and GstarCAD in the same Windows session, both elevated or both not elevated. |
+| GstarCAD, installed and licensed | Developed against GstarCAD 2026 (26.00). Other versions are untested. |
+| Node.js 20 or later, x64 | Runs the installer. Git and Python are not needed. |
+| Internet access during setup | Downloads from GitHub and PyPI. Setup takes about a minute on a fast connection. |
+
+**Save every open drawing before you let an agent work in CAD.** In testing, GstarCAD 2026 intermittently crashed inside its own ribbon code when a new drawing was created. Chutu refuses to create, open or plot while any open drawing has unsaved edits, but it cannot prevent a crash inside GstarCAD.
+
+## Finish the setup
+
+1. Close your agents, then run the install command.
+2. Look for `Local MCP handshake passed. 17 tools available.`
+3. Start GstarCAD, restart your agent, and allow the `chutu_cad` server if prompted.
+4. Ask the agent: `Use chutu to check the CAD status.`
+
+To set up selected clients, replace `--all` with, for example, `--agents codex,cursor`. For another MCP client, use `--agents generic` and copy the entry from `%LOCALAPPDATA%\Chutu\mcp.json`.
+
+Setup stops without replacing anything if it finds a customized `chutu` skill or a `chutu_cad` server that it does not manage.
+
+## Draw something
+
+Try this first request with an empty drawing open:
+
+> Use chutu to draw a 1000 mm harness from J1 to J2. Add branch J3 going up 200 mm at 300 mm, and branch J4 going down 150 mm at 700 mm. Add a small BOM table below. Read the dimensions back, save it as first-harness.dwg and plot an A4 landscape PDF.
+
+The harness is a dimensioned centerline schematic. Circles mark the terminals and do not represent real connector housings.
+
+To work from an existing drawing, put a DWG you trust in the `input` folder and ask chutu to open a copy. Chutu edits only drawings and copies created in the current session. It does not overwrite files, and saved work goes to `drawings`.
+
+Colored labels follow the work on the CAD canvas while it is visible. They do not move your mouse. Ask the agent to turn the pointers off if you prefer.
+
+## Teach it your rules
+
+1. "Use chutu to compare these two approved drawings for project demo. Show the units and layout conventions they share, with evidence."
+2. "Approve only the wire length unit we just reviewed."
+3. "Check this new drawing against the active rules for project demo."
+
+A rule applies only after you approve it. The [local rules guide](skills/chutu/references/learning.md) explains conflicts, corrections and revoking.
+
+## Where your data lives
+
+| Location | Contents |
+| --- | --- |
+| `%USERPROFILE%\.chutu\input` | Source drawings you provide. Create this folder yourself. |
+| `%USERPROFILE%\.chutu\drawings` | Working copies, saved DWGs and PDFs |
+| `%USERPROFILE%\.chutu\rules-PROJECT.sqlite3` | Rules for each project |
+| `%LOCALAPPDATA%\Chutu` | Private Python runtime and server files |
+
+To use a different data folder, set `CHUTU_HOME` to an absolute path before installing. The server runs locally and sends nothing over the network. Your agent may send tool results to its model provider under that provider's settings.
+
+## Check, update or uninstall
+
+Add `--check` to the install command to verify the files and the CAD connection. Exit code 3 means the installation is fine but CAD is not connected.
+
+To update, run the current command from this page. To disconnect, use the same command with `--uninstall` in place of `--all`:
+
+```powershell
+npx.cmd --yes https://codeload.github.com/Wpl-ui/chutu/tar.gz/48e26f2471ce1cf055dab0326c06dddce4876c36 --uninstall
+```
+
+Uninstalling keeps your drawings, rules and the runtime in `%LOCALAPPDATA%\Chutu`.
+
+## Skill only
+
+This works on any platform but **does not install the CAD connection**. It requires Git.
+
 ```sh
 npx skills@1.13.1 add Wpl-ui/chutu --skill chutu -g --copy
 ```
 
-Requires Node.js and Git. Run the command in your terminal and select your agent when prompted.
-
-# chutu | Wire harness drafting
-
-Use chutu to check pin assignments, recalculate wire lengths, compare a bill of materials (BOM) with a drawing, or plan an assembly sequence. With a compatible CAD integration, your agent can also draft and revise drawings.
-
-Each project starts with an empty rule library. Teach the agent how you work by giving it approved examples, reviewing the patterns it finds, and choosing which rules to use.
-
-## Other installation options
-
-If you downloaded the source, open a terminal in the folder containing this README. This command installs the skill for Codex, Claude Code, and Cursor in one step.
-
-```sh
-npx skills@1.13.1 add . --skill chutu -a codex claude-code cursor -g --copy
-```
-
-Omit `-g` for a project-only installation. If you already have a customized skill named `chutu`, back it up before installing. For other compatible agents, use the [skills CLI](https://github.com/vercel-labs/skills) or copy the entire [chutu folder](skills/chutu) into the agent's skills directory.
-
-Reload skills or start a new session. CAD software, drivers, drawing templates, and customer files are supplied by the user.
-
-## Try it
-
-| Agent | Example request |
-| --- | --- |
-| [Codex](https://developers.openai.com/codex/skills/) | `$chutu Compare the attached drawing with the BOM. List discrepancies without editing either file.` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `/chutu Draft an assembly sequence for this harness. Stop for review before drawing.` |
-| Cursor and other compatible agents | Select chutu from the skills menu if available, or ask the agent to use chutu to check wire lengths. |
-
-## Learn from your drawings
-
-Local rule management requires Python 3.9 or later. Try these requests in order.
-
-1. “Use chutu to compare these two approved drawings for project demo. Show the units and layout conventions they share, with evidence.”
-2. “Approve only the wire length unit we just reviewed. Show any remaining conflicts.”
-3. “Check this new drawing against the active rules for project demo. Give me a location for each discrepancy.”
-
-The [local rules guide](skills/chutu/references/learning.md) walks through importing a CSV, reviewing candidates, approving a rule, and revoking it. The script groups observations by project and condition. It does not train model weights.
-
-The rule database lives outside the skill directory and survives skill updates. Only share files with services authorized to process them. Keep private examples and databases out of source control.
-
 ## Run the tests
 
-From the repository root, run the following command. Tests use synthetic data in temporary directories.
+Tests use synthetic data in temporary folders and do not connect to CAD. They need Python 3.13 on Windows.
 
 ```sh
+python -m pip install --require-hashes -r requirements.lock
 python -B -m unittest discover -s tests -v
 ```
