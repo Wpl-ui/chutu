@@ -1,8 +1,10 @@
 ```powershell
-npx.cmd --yes https://codeload.github.com/Wpl-ui/chutu/tar.gz/48e26f2471ce1cf055dab0326c06dddce4876c36 --all
+npx.cmd --yes --allow-remote=root https://codeload.github.com/Wpl-ui/chutu/tar.gz/833f6cee360759eebfe6ecf71371a127b41fa0c2 --all
 ```
 
 Copy the line above into PowerShell or Command Prompt. It connects Codex, Claude Code and Cursor to the GstarCAD already installed and licensed on your PC.
+
+npm 12 blocks packages from web addresses by default. The `--allow-remote=root` option allows it for this command only.
 
 # chutu | Let your AI agent draft in GstarCAD
 
@@ -73,7 +75,7 @@ Add `--check` to the install command to verify the files and the CAD connection.
 To update, run the current command from this page. To disconnect, use the same command with `--uninstall` in place of `--all`:
 
 ```powershell
-npx.cmd --yes https://codeload.github.com/Wpl-ui/chutu/tar.gz/48e26f2471ce1cf055dab0326c06dddce4876c36 --uninstall
+npx.cmd --yes --allow-remote=root https://codeload.github.com/Wpl-ui/chutu/tar.gz/833f6cee360759eebfe6ecf71371a127b41fa0c2 --uninstall
 ```
 
 Uninstalling keeps your drawings, rules and the runtime in `%LOCALAPPDATA%\Chutu`.
